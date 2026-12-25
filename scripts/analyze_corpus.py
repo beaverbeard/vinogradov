@@ -166,7 +166,13 @@ def split_samples(text):
         parts = text.split("\n\n")
     else:
         parts = text.splitlines()
-    return [p.strip() for p in parts if p.strip()]
+    samples = []
+    for part in parts:
+        sample = re.sub(r"\A(?:#{1,6}[ \t]+)?Образец[ \t]+[0-9]+[.:]?[ \t]*(?:\r?\n|\Z)",
+                        "", part.strip(), count=1, flags=re.IGNORECASE).strip()
+        if sample:
+            samples.append(sample)
+    return samples
 
 
 def count_markers(text, markers):
@@ -363,7 +369,11 @@ def selftest():
     clean, n = strip_links("пишите @rusamskrtam или на a.b@mail.ru, см. t.me/samskrte/60.")
     if n != 3 or "rusamskrtam" in clean or "samskrte" in clean or not clean.rstrip().endswith("."):
         fails.append(f"strip_links: n={n}, «{clean}»")
-    total = len(cases) + 1
+    clean = ["Первая сцена.", "Вторая сцена.", "Образец 3 появился на выставке."]
+    labeled = "# Образец 1:\nПервая сцена.\n---\nОбразец 2\nВторая сцена.\n---\n" + clean[2]
+    if split_samples(labeled) != clean:
+        fails.append("номера образцов попали в корпус или потерян авторский текст")
+    total = len(cases) + 2
     if fails:
         print(f"selftest: FAIL {total - len(fails)}/{total}\n  " + "\n  ".join(fails))
         return 1
